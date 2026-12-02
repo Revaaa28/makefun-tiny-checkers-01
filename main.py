@@ -1,125 +1,161 @@
 import os,json,urllib.request
-D=((-1,-1),(-1,1),(1,-1),(1,1))
-N=[];J=[];M=[]
+BUD=8000;KINGV=300
+N=[];J=[];JM={};MIR=[0]*32
 for i in range(32):
- r=i//4;c=2*(i%4)+1-(r&1)
- n=[];j=[]
- for dr,dc in D:
-  a=r+dr;e=c+dc
-  n.append(a*4+(e-1+(a&1))//2 if 0<=a<8 and 0<=e<8 else -1)
-  x=r+2*dr;y=c+2*dc
-  j.append((a*4+(e-1+(a&1))//2,x*4+(y-1+(x&1))//2) if 0<=x<8 and 0<=y<8 else (-1,-1))
- N.append(tuple(n));J.append(tuple(j))
- M.append((7-r)*4+((7-c)-1+((7-r)&1))//2)
-PM="00007777555545543443222211112222"
-PK="12212332344345544554344323321221"
-def C(i):
- r=i//4;return 2*(i%4)+1-(r&1)
-def ds(p,s):
- return range(4) if p%2==0 else (range(2) if s==0 else range(2,4))
-def jp(b,i,p,q):
- s=(p-1)//2;o=[]
- for d in ds(p,s):
-  m,l=J[i][d]
-  if m<0 or not b[m] or (b[m]-1)//2==s or b[l]:continue
-  t=q+(l,)
-  if p%2 and l//4==(0 if s==0 else 7):o.append(t);continue
-  w=bytearray(b);w[i]=0;w[m]=0;w[l]=p
-  r=jp(bytes(w),l,p,t)
-  o+=r if r else [t]
- return o
-def gn(b,s):
- c=[]
- for i,p in enumerate(b):
-  if p and (p-1)//2==s:c+=jp(b,i,p,(i,))
- if c:return c
- o=[]
- for i,p in enumerate(b):
-  if p and (p-1)//2==s:
-   for d in ds(p,s):
-    t=N[i][d]
-    if t>=0 and not b[t]:o.append((i,t))
- return o
-def ap(b,m,s):
- w=bytearray(b);p=w[m[0]];w[m[0]]=0
- for a,z in zip(m,m[1:]):
-  if abs(a//4-z//4)==2:
-   for d in range(4):
-    if J[a][d][1]==z:w[J[a][d][0]]=0
- if p%2 and m[-1]//4==(0 if s==0 else 7):p+=1
- w[m[-1]]=p
- return bytes(w)
-def ev(b,s):
- t=0
- for i,p in enumerate(b):
-  if p:
-   q=i if (p-1)//2==0 else M[i]
-   v=(100+3*int(PM[q])) if p%2 else (275+2*int(PK[q]))
-   t+=v if (p-1)//2==0 else -v
- if s:t=-t
- return t+3*(len(gn(b,s))-len(gn(b,1-s)))
-class X(Exception):pass
-TT={};NC=[0]
-def sc(b,s,d,a,e,pl):
- NC[0]+=1
- if NC[0]>6000:raise X
- k=(b,s);h=TT.get(k)
- if h and h[0]>=d:
-  if h[2]==0:return h[1]
-  if h[2]==1 and h[1]>=e:return h[1]
-  if h[2]==2 and h[1]<=a:return h[1]
- if d<=0:return qs(b,s,a,e,pl)
- ms=gn(b,s)
- if not ms:return pl-99999
- if h and h[3] in ms:ms=[h[3]]+[m for m in ms if m!=h[3]]
- ao=a;bv=-99999;bm=None
- for m in ms:
-  v=-sc(ap(b,m,s),1-s,d-1,-e,-a,pl+1)
-  if v>bv:bv=v;bm=m
-  if bv>a:a=bv
-  if a>=e:break
- TT[k]=(d,bv,0 if ao<bv<e else 1 if bv>=e else 2,bm)
- return bv
-def qs(b,s,a,e,pl):
- NC[0]+=1
- if NC[0]>6000:raise X
- ms=gn(b,s)
- if not ms:return pl-99999
- if abs(ms[0][0]//4-ms[0][1]//4)==1:return ev(b,s)
- bv=-99999
- for m in ms:
-  if abs(m[0]//4-m[1]//4)==1:break
-  v=-qs(ap(b,m,s),1-s,-e,-a,pl+1)
-  if v>bv:bv=v
-  if bv>a:a=bv
-  if a>=e:break
- return bv
-def best(b,s):
- ms=gn(b,s)
- if not ms:return None
- if len(ms)==1:return ms[0]
- NC[0]=0;TT.clear();bm=ms[0]
- for d in range(1,41):
-  try:sc(b,s,d,-999999,999999,0);bm=TT[(b,s)][3]
-  except X:break
- return bm
-def nm(i):
- return chr(97+C(i))+str(8-i//4)
-def post(u,o):
- q=urllib.request.Request(u,json.dumps(o).encode(),{"Content-Type":"application/json"})
- return json.load(urllib.request.urlopen(q))
+ r,p=i>>2,i&3;f=2*p+(r&1);ns=[];js=[]
+ for dr,df in ((1,-1),(1,1),(-1,-1),(-1,1)):
+  r1,f1=r+dr,f+df
+  if 0<=r1<8 and 0<=f1<8:
+   m=r1*4+(f1-(r1&1))//2;r2,f2=r+2*dr,f+2*df
+   l=r2*4+(f2-(r2&1))//2 if 0<=r2<8 and 0<=f2<8 else -1
+  else:m=l=-1
+  ns.append(m);js.append(l)
+  if l>=0:JM[(i,l)]=m
+ N.append(ns);J.append(js)
+ MIR[i]=(7-r)*4+((7-f)-((7-r)&1))//2
+PM=[3*int(c) for c in "57754554466457756886799789980000"]
+PK=[6*int(c) for c in "00001111022113200231122001110000"]
+INF=10**9;MATE=100000
+def DR(pc):
+ sd=(pc-1)//2
+ return (0,1,2,3) if pc%2==0 else ((0,1) if sd==0 else (2,3))
+def jumps(b,i,pc,out,path):
+ sd=(pc-1)//2
+ dirs=DR(pc)
+ for d in dirs:
+  m=N[i][d]
+  if m<0:continue
+  l=J[i][d];v=b[m]
+  if l>=0 and v and (v-1)//2!=sd and b[l]==0:
+   b[m]=0;b[i]=0;b[l]=pc
+   if pc%2==1 and (l>>2)==(7 if sd==0 else 0):
+    out.append(tuple(path+[l]))
+   else:
+    k=len(out);jumps(b,l,pc,out,path+[l])
+    if len(out)==k:out.append(tuple(path+[l]))
+   b[m]=v;b[i]=pc;b[l]=0
+def genc(b,sd):
+ out=[]
+ for i in range(32):
+  pc=b[i]
+  if pc and (pc-1)//2==sd:jumps(b,i,pc,out,[i])
+ return out
+def genq(b,sd):
+ out=[]
+ for i in range(32):
+  pc=b[i]
+  if not pc or (pc-1)//2!=sd:continue
+  for d in DR(pc):
+   t=N[i][d]
+   if t>=0 and b[t]==0:out.append((i,t))
+ return out
+def gen(b,sd):
+ c=genc(b,sd)
+ return c if c else genq(b,sd)
+def apply(b,mv):
+ n=bytearray(b);pc=n[mv[0]];n[mv[0]]=0
+ for a,c in zip(mv,mv[1:]):
+  if abs((a>>2)-(c>>2))==2:n[JM[(a,c)]]=0
+ e=mv[-1]
+ if pc==1 and e>=28:pc=2
+ elif pc==3 and e<4:pc=4
+ n[e]=pc
+ return n
+def evs(b,sd,mc=None):
+ s=0
+ for i in range(32):
+  pc=b[i]
+  if pc==1:s+=100+PM[i]
+  elif pc==2:s+=KINGV+PK[i]
+  elif pc==3:s-=100+PM[MIR[i]]
+  elif pc==4:s-=KINGV+PK[MIR[i]]
+ if mc is None:s+=3*(len(gen(b,0))-len(gen(b,1)))
+ elif sd==0:s+=3*(mc-len(gen(b,1)))
+ else:s+=3*(len(gen(b,0))-mc)
+ return s if sd==0 else -s
+TT={};nd=0;KILL=None
+class TO(Exception):pass
+def order(b,mv,ply,ttm,caps):
+ def sc(m):
+  if m==ttm:return 1<<30
+  if caps:
+   s=0
+   for a,c in zip(m,m[1:]):
+    if abs((a>>2)-(c>>2))==2:s+=275 if b[JM[(a,c)]]%2==0 else 100
+   return s
+  return 50000 if m in KILL[ply] else 0
+ mv.sort(key=sc,reverse=True)
+def sr(b,sd,depth,a,be,ply):
+ global nd
+ nd+=1
+ if nd>BUD:raise TO
+ if depth<=0:
+  caps=genc(b,sd)
+  if not caps:
+   q=genq(b,sd)
+   if not q:return -MATE+ply
+   return evs(b,sd,len(q))
+  mv=caps;ttm=None
+ else:
+  key=(bytes(b),sd);ent=TT.get(key);ttm=None
+  if ent:
+   if ent[0]>=depth:
+    v,fl=ent[1],ent[2]
+    if fl==0:return v
+    if fl==1:a=max(a,v)
+    else:be=min(be,v)
+    if a>=be:return v
+   ttm=ent[3]
+  caps=genc(b,sd);mv=caps if caps else genq(b,sd)
+  if not mv:return -MATE+ply
+ order(b,mv,ply,ttm,bool(caps))
+ best=-INF;bm=None;a0=a
+ for m in mv:
+  v=-sr(apply(b,m),1-sd,depth-1,-be,-a,ply+1)
+  if v>best:best,bm=v,m
+  if v>a:
+   a=v
+   if a>=be:
+    if not caps:
+     k=KILL[ply]
+     if k[0]!=m:k[1]=k[0];k[0]=m
+    break
+ if depth>0:
+  fl=2 if best<=a0 else (1 if best>=be else 0)
+  TT[key]=(depth,best,fl,bm)
+ return best
+def best_move(b,sd):
+ global nd,KILL
+ TT.clear();nd=0
+ KILL=[[None,None] for _ in range(300)]
+ mv=gen(b,sd)
+ if len(mv)==1:return mv[0]
+ best=mv[0];depth=1
+ while depth<64:
+  try:
+   a=-INF;cb=None
+   order(b,mv,0,best,False)
+   for m in mv:
+    v=-sr(apply(b,m),1-sd,depth-1,-INF,-a,1)
+    if v>a:a,cb=v,m
+  except TO:
+   break
+  if cb is not None:best=cb
+  depth+=1
+ return best
+def name(mv):
+ return "".join("abcdefgh"[2*(i&3)+((i>>2)&1)]+str((i>>2)+1) for i in mv)
+MP={'.':0,'b':1,'B':2,'w':3,'W':4}
 def run():
- u=os.environ.get("MAKEFUN_ENV_URL")
- if not u:return
+ U=os.environ["MAKEFUN_ENV_URL"]
+ def post(p,d):
+  q=urllib.request.Request(U+p,data=json.dumps(d).encode(),headers={"Content-Type":"application/json"})
+  return json.loads(urllib.request.urlopen(q).read())
  while True:
-  g=post(u+"/game",{})
+  g=post("/game",{})
   if g.get("status")=="done":return
-  while g.get("status")=="your_move":
-   f=g["position"].split();L=f[0];s=0 if f[1]=="b" else 1
-   mp={46:0,98:1,66:2,119:3,87:4};b=bytearray(32)
-   for k,ch in enumerate(L):b[(7-k//4)*4+k%4]=mp[ord(ch)]
-   m=best(bytes(b),s)
-   t="".join(nm(x) for x in m) if m else ""
-   if t not in g["legal_moves"]:t=g["legal_moves"][0]
-   g=post(u+"/move",{"game":g["game"],"move":t})
-run()
+  parts=g["position"].split()
+  b=bytearray(MP[c] for c in parts[0])
+  post("/move",{"game":g["game"],"move":name(best_move(b,0 if parts[1]=='b' else 1))})
+if __name__=="__main__":
+ run()
